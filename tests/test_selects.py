@@ -21,6 +21,7 @@ from pypika_tortoise import (
 from pypika_tortoise import Field as F
 from pypika_tortoise import functions as fn
 from pypika_tortoise.context import DEFAULT_SQL_CONTEXT
+from pypika_tortoise.enums import Dialects
 from pypika_tortoise.terms import Field, ValueWrapper
 
 __author__ = "Timothy Heys"
@@ -695,6 +696,18 @@ class GroupByTests(unittest.TestCase):
             'SELECT "other"."foo" "foo" FROM "abc" JOIN "other" ON "abc"."id"="other"."id" GROUP BY "other"."foo"',
             str(q),
         )
+
+    def test_groupby_same_name_columns_stay_qualified(self):
+        a, b = Table("a"), Table("b")
+        q = (
+            Query.from_(a)
+            .join(b)
+            .on(a.id == b.aid)
+            .select(a.foo.as_("foo"))
+            .groupby(a.foo.as_("foo"))
+        )
+        postgres_ctx = DEFAULT_SQL_CONTEXT.copy(dialect=Dialects.POSTGRESQL)
+        self.assertIn('"a"."foo"', q.get_sql(postgres_ctx).split("GROUP BY", 1)[1])
 
     def test_groupby_alias_without_join_is_not_qualified(self):
         # When with_namespace=False, use_qualified is also False, render without table name

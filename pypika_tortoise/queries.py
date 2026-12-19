@@ -1653,10 +1653,7 @@ class QueryBuilder(Selectable, Term):  # type:ignore[misc]
         wheres = cast(QueryBuilder, self._wheres)
         return " WHERE {where}".format(where=wheres.get_sql(where_ctx))
 
-    def _group_sql(
-        self,
-        ctx: SqlContext,
-    ) -> str:
+    def _group_sql(self, ctx: SqlContext) -> str:
         """
         Produces the GROUP BY part of the query.  This is a list of fields. The clauses are stored in the query under
         self._groupbys as a list fields.
@@ -1667,20 +1664,22 @@ class QueryBuilder(Selectable, Term):  # type:ignore[misc]
         otherwise the entire field will be rendered as SQL.
         """
         clauses = []
-        selected_aliases: dict[str | None, Field | Function] = {}
+        selected_aliases: dict[str, Field | Function] = {}
         for s in self._selects:
-            selected_aliases.setdefault(s.alias, s)
+            if s.alias:
+                selected_aliases.setdefault(s.alias, s)
+        no_alias_ctx = ctx.copy(with_alias=False)
         for field in self._groupbys:
             alias = field.alias
             # A same-name alias can refer to columns from multiple joined tables.
             use_qualified = ctx.with_namespace and isinstance(field, Field) and alias == field.name
-            if not use_qualified and alias and (select := selected_aliases.get(alias)) is not None:
-                if ctx.groupby_alias:
-                    clauses.append(format_quotes(alias, ctx.alias_quote_char or ctx.quote_char))
-                    continue
-                clauses.append(select.get_sql(ctx.copy(with_alias=False)))
+            selected = selected_aliases.get(alias) if alias else None
+            if use_qualified or selected is None:
+                clauses.append(field.get_sql(no_alias_ctx))
+            elif ctx.groupby_alias:
+                clauses.append(format_quotes(alias, ctx.alias_quote_char or ctx.quote_char))
             else:
-                clauses.append(field.get_sql(ctx.copy(with_alias=False)))
+                clauses.append(selected.get_sql(no_alias_ctx))
 
         sql = " GROUP BY {groupby}".format(groupby=",".join(clauses))
 
