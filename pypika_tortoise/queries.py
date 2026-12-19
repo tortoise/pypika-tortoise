@@ -152,18 +152,18 @@ class Table(Selectable):
     ) -> Schema | None:
         # This is a bit complicated in order to support backwards compatibility. It should probably be cleaned up for
         # the next major release. Schema is accepted as a string, list/tuple, Schema instance, or None
+        if schema is None:
+            return None
         if isinstance(schema, Schema):
             return schema
         if isinstance(schema, list | tuple):
             return reduce(lambda obj, s: Schema(s, parent=obj), schema[1:], Schema(schema[0]))
-        if schema is not None:
-            return Schema(schema)
-        return None
+        return Schema(schema)
 
     def __init__(
         self,
         name: str,
-        schema: Schema | str | None = None,
+        schema: Schema | list | tuple | str | None = None,
         alias: str | None = None,
         query_cls: type[Query] | None = None,
     ) -> None:
@@ -237,7 +237,7 @@ class Table(Selectable):
     def __hash__(self) -> int:
         return hash(str(self))
 
-    def select(self, *terms: Sequence[int | float | str | bool | Term | Field]) -> QueryBuilder:
+    def select(self, *terms: float | str | bool | Term | Field) -> QueryBuilder:
         """
         Perform a SELECT operation on the current table
 
@@ -1653,10 +1653,7 @@ class QueryBuilder(Selectable, Term):  # type:ignore[misc]
         wheres = cast(QueryBuilder, self._wheres)
         return " WHERE {where}".format(where=wheres.get_sql(where_ctx))
 
-    def _group_sql(
-        self,
-        ctx: SqlContext,
-    ) -> str:
+    def _group_sql(self, ctx: SqlContext) -> str:
         """
         Produces the GROUP BY part of the query.  This is a list of fields. The clauses are stored in the query under
         self._groupbys as a list fields.
@@ -1667,18 +1664,22 @@ class QueryBuilder(Selectable, Term):  # type:ignore[misc]
         otherwise the entire field will be rendered as SQL.
         """
         clauses = []
-        selected_aliases = {s.alias for s in self._selects}
+        selected_aliases: dict[str, Field | Function] = {}
+        for s in self._selects:
+            if s.alias:
+                selected_aliases.setdefault(s.alias, s)
+        no_alias_ctx = ctx.copy(with_alias=False)
         for field in self._groupbys:
-            if (alias := field.alias) and alias in selected_aliases:
-                if ctx.groupby_alias:
-                    clauses.append(format_quotes(alias, ctx.alias_quote_char or ctx.quote_char))
-                else:
-                    for select in self._selects:
-                        if select.alias == alias:
-                            clauses.append(select.get_sql(ctx))
-                            break
+            alias = field.alias
+            # A same-name alias can refer to columns from multiple joined tables.
+            use_qualified = ctx.with_namespace and isinstance(field, Field) and alias == field.name
+            selected = selected_aliases.get(alias) if alias else None
+            if use_qualified or selected is None:
+                clauses.append(field.get_sql(no_alias_ctx))
+            elif ctx.groupby_alias:
+                clauses.append(format_quotes(alias, ctx.alias_quote_char or ctx.quote_char))
             else:
-                clauses.append(field.get_sql(ctx.copy(with_alias=False)))
+                clauses.append(selected.get_sql(no_alias_ctx))
 
         sql = " GROUP BY {groupby}".format(groupby=",".join(clauses))
 

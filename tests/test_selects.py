@@ -21,6 +21,7 @@ from pypika_tortoise import (
 from pypika_tortoise import Field as F
 from pypika_tortoise import functions as fn
 from pypika_tortoise.context import DEFAULT_SQL_CONTEXT
+from pypika_tortoise.enums import Dialects
 from pypika_tortoise.terms import Field, ValueWrapper
 
 __author__ = "Timothy Heys"
@@ -686,6 +687,60 @@ class GroupByTests(unittest.TestCase):
             str(q),
         )
 
+    def test_groupby_same_name_alias_with_join(self):
+        other = Table("other")
+        field = other.foo.as_("foo")
+        q = Query.from_(self.t).join(other).on(self.t.id == other.id).select(field).groupby(field)
+
+        self.assertEqual(
+            'SELECT "other"."foo" "foo" FROM "abc" JOIN "other" ON "abc"."id"="other"."id" GROUP BY "other"."foo"',
+            str(q),
+        )
+
+    def test_groupby_same_name_columns_stay_qualified(self):
+        a, b = Table("a"), Table("b")
+        q = (
+            Query.from_(a)
+            .join(b)
+            .on(a.id == b.aid)
+            .select(a.foo.as_("foo"))
+            .groupby(a.foo.as_("foo"))
+        )
+        postgres_ctx = DEFAULT_SQL_CONTEXT.copy(dialect=Dialects.POSTGRESQL)
+        self.assertIn('"a"."foo"', q.get_sql(postgres_ctx).split("GROUP BY", 1)[1])
+
+    def test_groupby_alias_without_join_is_not_qualified(self):
+        # When with_namespace=False, use_qualified is also False, render without table name
+        field = self.t.foo.as_("foo")
+        q = Query.from_(self.t).select(field).groupby(field)
+
+        self.assertEqual(
+            'SELECT "foo" "foo" FROM "abc" GROUP BY "foo"',
+            str(q),
+        )
+
+    def test_groupby_different_alias_with_join_uses_alias(self):
+        # When alias != field.name, use_qualified is False, use groupby_alias
+        other = Table("other")
+        field = other.foo.as_("bar")
+        q = Query.from_(self.t).join(other).on(self.t.id == other.id).select(field).groupby(field)
+
+        self.assertEqual(
+            'SELECT "other"."foo" "bar" FROM "abc" JOIN "other" ON "abc"."id"="other"."id" GROUP BY "bar"',
+            str(q),
+        )
+
+    def test_groupby_same_name_alias_with_join_no_alias(self):
+        # When groupby_alias=False and use_qualified=True,
+        # ignore self._selects and render the qualified field.
+        other = Table("other")
+        field = other.foo.as_("foo")
+        q = Query.from_(self.t).join(other).on(self.t.id == other.id).select(field).groupby(field)
+        self.assertEqual(
+            'SELECT "other"."foo" "foo" FROM "abc" JOIN "other" ON "abc"."id"="other"."id" GROUP BY "other"."foo"',
+            q.get_sql(DEFAULT_SQL_CONTEXT.copy(groupby_alias=False)),
+        )
+
     def test_groupby_with_case_uses_the_alias(self):
         q = (
             Query.from_(self.t)
@@ -712,6 +767,20 @@ class GroupByTests(unittest.TestCase):
             'GROUP BY "who_was_it"',
             str(q),
         )
+
+    def test_groupby_field_not_in_select(self):
+        other = Table("other")
+        field = other.foo.as_("bar")  # alias != name -> use_qualified=False
+        q = (
+            Query.from_(self.t)
+            .join(other)
+            .on(self.t.id == other.id)
+            .select(self.t.id)
+            .groupby(field)
+        )
+        # use_qualified=False (alias != name) and "bar" not in selects -> .get() returns None
+        # with_namespace=True -> field renders qualified; with_alias=False -> no AS
+        self.assertIn('GROUP BY "other"."foo"', str(q))
 
     def test_mysql_query_uses_backtick_quote_chars(self):
         q = MySQLQuery.from_(self.t).groupby(self.t.foo).select(self.t.foo)
