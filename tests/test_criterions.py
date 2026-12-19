@@ -4,7 +4,7 @@ from datetime import date, datetime
 from pypika_tortoise import Criterion, EmptyCriterion, Field, Table
 from pypika_tortoise import functions as fn
 from pypika_tortoise.context import DEFAULT_SQL_CONTEXT
-from pypika_tortoise.queries import QueryBuilder
+from pypika_tortoise.queries import Query, QueryBuilder
 from pypika_tortoise.terms import Mod
 
 __author__ = "Timothy Heys"
@@ -375,13 +375,13 @@ class BetweenTests(unittest.TestCase):
 
     def test_get_item_only_works_with_slice(self):
         with self.assertRaises(TypeError):
-            Field("foo")[0]
+            Field("foo")[0]  # ty:ignore[invalid-argument-type]
 
         with self.assertRaises(TypeError):
-            Field("foo")[date(2000, 1, 1)]
+            Field("foo")[date(2000, 1, 1)]  # ty:ignore[invalid-argument-type]
 
         with self.assertRaises(TypeError):
-            Field("foo")[datetime(2000, 1, 1, 0, 0, 0)]
+            Field("foo")[datetime(2000, 1, 1, 0, 0, 0)]  # ty:ignore[invalid-argument-type]
 
 
 class IsInTests(unittest.TestCase):
@@ -724,6 +724,16 @@ class CriterionOperationsTests(unittest.TestCase):
         f = self.table_abc.foo.isnull().replace_table(self.table_abc, self.table_efg)
 
         self.assertEqual('"cx1"."foo" IS NULL', str(f))
+
+    def test_containscriterion_replace_table(self):
+        f = self.table_abc.foo.isin([self.table_abc.bar, 1]).replace_table(
+            self.table_abc, self.table_efg
+        )
+        sub = Query.from_(self.table_abc).select(self.table_abc.bar)
+        g = self.table_abc.foo.notin(sub).replace_table(self.table_abc, self.table_efg)
+
+        self.assertEqual('"cx1"."foo" IN ("cx1"."bar",1)', str(f))
+        self.assertEqual('"cx1"."foo" NOT IN (SELECT "cx1"."bar" FROM "efg" "cx1")', str(g))
 
 
 class AnyTests(unittest.TestCase):
