@@ -1667,7 +1667,7 @@ class QueryBuilder(Selectable, Term):  # type:ignore[misc]
         otherwise the entire field will be rendered as SQL.
         """
         clauses = []
-        selected_aliases = {}
+        selected_aliases: dict[str | None, Field | Function] = {}
         for s in self._selects:
             selected_aliases.setdefault(s.alias, s)
         for field in self._groupbys:
@@ -1678,8 +1678,9 @@ class QueryBuilder(Selectable, Term):  # type:ignore[misc]
                 if ctx.groupby_alias:
                     clauses.append(format_quotes(alias, ctx.alias_quote_char or ctx.quote_char))
                     continue
-                field = select
-            clauses.append(field.get_sql(ctx.copy(with_alias=False)))
+                clauses.append(select.get_sql(ctx.copy(with_alias=False)))
+            else:
+                clauses.append(field.get_sql(ctx.copy(with_alias=False)))
 
         sql = " GROUP BY {groupby}".format(groupby=",".join(clauses))
 
