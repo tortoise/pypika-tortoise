@@ -178,6 +178,9 @@ class Term(Node):
     def notnull(self) -> Not:
         return self.isnull().negate()
 
+    def isnotnull(self) -> NotNullCriterion:
+        return NotNullCriterion(self)
+
     def bitwiseand(self, value: int) -> BitwiseAndCriterion:
         return BitwiseAndCriterion(self, self.wrap_constant(value))
 
@@ -1108,7 +1111,19 @@ class BitwiseAndCriterion(Criterion):
         return format_alias_sql(sql, self.alias, ctx)
 
 
-class NullCriterion(Criterion):
+class _UnaryCriterion(Criterion):
+    SQL_TEMPLATE: ClassVar[str]
+    term: Term
+
+    def get_sql(self, ctx: SqlContext) -> str:
+        term_sql = self.term.get_sql(ctx if ctx.subcriterion else ctx.copy(subcriterion=True))
+        sql = self.SQL_TEMPLATE.format(term=term_sql)
+        return format_alias_sql(sql, self.alias, ctx)
+
+
+class NullCriterion(_UnaryCriterion):
+    SQL_TEMPLATE = "{term} IS NULL"
+
     def __init__(self, term: Term, alias: str | None = None) -> None:
         super().__init__(alias)
         self.term = term
@@ -1131,11 +1146,9 @@ class NullCriterion(Criterion):
         """
         self.term = self.term.replace_table(current_table, new_table)
 
-    def get_sql(self, ctx: SqlContext) -> str:
-        sql = "{term} IS NULL".format(
-            term=self.term.get_sql(ctx),
-        )
-        return format_alias_sql(sql, self.alias, ctx)
+
+class NotNullCriterion(NullCriterion):
+    SQL_TEMPLATE = "{term} IS NOT NULL"
 
 
 class ComplexCriterion(BasicCriterion):
@@ -1349,7 +1362,9 @@ class Case(Term):
         return case_sql
 
 
-class Not(Criterion):
+class Not(_UnaryCriterion):
+    SQL_TEMPLATE = "NOT {term}"
+
     def __init__(self, term: Any, alias: str | None = None) -> None:
         super().__init__(alias=alias)
         self.term = term
@@ -1357,11 +1372,6 @@ class Not(Criterion):
     def nodes_(self) -> Iterator[NodeT]:
         yield self  # type:ignore[misc]
         yield from self.term.nodes_()
-
-    def get_sql(self, ctx: SqlContext) -> str:
-        not_ctx = ctx.copy(subcriterion=True)
-        sql = "NOT {term}".format(term=self.term.get_sql(not_ctx))
-        return format_alias_sql(sql, self.alias, ctx)
 
     @ignore_copy
     def __getattr__(self, name: str) -> Any:
