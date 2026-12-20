@@ -233,6 +233,6 @@ class MySQLUpdateTests(unittest.TestCase):
             .set(self.table_abc.lname, self.table_def.lname)
         )
         self.assertEqual(
-            "UPDATE `abc` JOIN `def` ON `def`.`abc_id`=`abc`.`id` SET `lname`=`def`.`lname`",
+            "UPDATE `abc` JOIN `def` ON `def`.`abc_id`=`abc`.`id` SET `abc`.`lname`=`def`.`lname`",
             str(q),
         )
