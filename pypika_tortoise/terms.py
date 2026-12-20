@@ -1116,11 +1116,8 @@ class _UnaryCriterion(Criterion):
     term: Term
 
     def get_sql(self, ctx: SqlContext) -> str:
-        if not ctx.subcriterion:
-            ctx = ctx.copy(subcriterion=True)
-        sql = self.SQL_TEMPLATE.format(
-            term=self.term.get_sql(ctx),
-        )
+        term_sql = self.term.get_sql(ctx if ctx.subcriterion else ctx.copy(subcriterion=True))
+        sql = self.SQL_TEMPLATE.format(term=term_sql)
         return format_alias_sql(sql, self.alias, ctx)
 
 
