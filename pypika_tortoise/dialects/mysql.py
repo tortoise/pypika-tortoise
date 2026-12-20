@@ -135,10 +135,9 @@ class MySQLQueryBuilder(QueryBuilder):
     def _default_values_sql(ctx: SqlContext) -> str:
         return " () VALUES ()"
 
-    def _set_sql(self, ctx: SqlContext, with_namespace: bool = False) -> str:
+    def _set_sql(self, ctx: SqlContext, qualify_fields: bool = False) -> str:
         # MySQL permits assigning to columns on any table in a joined UPDATE.
-        qualify_target = bool(self._joins)
-        return super()._set_sql(ctx, with_namespace=qualify_target)
+        return super()._set_sql(ctx, qualify_fields=bool(self._joins))
 
 
 class MySQLLoadQueryBuilder:

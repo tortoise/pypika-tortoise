@@ -1736,8 +1736,8 @@ class QueryBuilder(Selectable, Term):  # type:ignore[misc]
             return ""
         return " LIMIT {limit}".format(limit=self._limit.get_sql(ctx))
 
-    def _set_sql(self, ctx: SqlContext, with_namespace: bool = False) -> str:
-        field_ctx = ctx.copy(with_namespace=with_namespace)
+    def _set_sql(self, ctx: SqlContext, qualify_fields: bool = False) -> str:
+        field_ctx = ctx.copy(with_namespace=qualify_fields)
         return " SET {set}".format(
             set=",".join(
                 "{field}={value}".format(
