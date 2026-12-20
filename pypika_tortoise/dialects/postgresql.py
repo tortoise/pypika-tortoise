@@ -48,6 +48,12 @@ class PostgreSQLQueryBuilder(QueryBuilder):
         newone._on_conflict_do_updates = copy(self._on_conflict_do_updates)
         return newone
 
+    def _force_index_sql(self, ctx: SqlContext) -> str:
+        return ""
+
+    def _use_index_sql(self, ctx: SqlContext) -> str:
+        return ""
+
     @builder
     def distinct_on(self: Self, *fields: str | Term) -> None:
         for field in fields:

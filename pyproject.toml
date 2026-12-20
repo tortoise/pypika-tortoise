@@ -3,10 +3,29 @@ name = "pypika-tortoise"
 dynamic = ["version"]
 description = "Forked from pypika and streamline just for tortoise-orm"
 authors = [{name="long2ice", email="long2ice@gmail.com"}]
-license = {text="Apache-2.0"}
+license = "Apache-2.0"
 readme = "README.md"
 keywords = ["postgresql", "Tortoise-ORM", "mysql", "sqlite", "sql"]
 requires-python = ">=3.10"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: PL/SQL",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Database",
+    "Typing :: Typed",
+    "Operating System :: POSIX",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: Microsoft :: Windows",
+]
 dependencies = []
 
 [project.urls]
