@@ -1112,7 +1112,8 @@ class BitwiseAndCriterion(Criterion):
 
 
 class _UnaryCriterion(Criterion):
-    SQL_TEMPLATE: str
+    SQL_TEMPLATE: ClassVar[str]
+    term: Term
 
     def get_sql(self, ctx: SqlContext) -> str:
         if not ctx.subcriterion:
