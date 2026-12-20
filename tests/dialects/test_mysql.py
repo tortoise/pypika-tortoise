@@ -52,6 +52,11 @@ class SelectTests(unittest.TestCase):
 
         self.assertEqual("SELECT HIGH_PRIORITY SQL_CALC_FOUND_ROWS `def` FROM `abc`", str(q))
 
+    def test_mysql_keeps_index_hints(self):
+        q = MySQLQuery.from_("abc").select("foo").force_index("egg").use_index("bacon")
+
+        self.assertEqual(q.get_sql(), "SELECT `foo` FROM `abc` FORCE INDEX (`egg`) USE INDEX (`bacon`)")
+
 
 class UpdateTests(unittest.TestCase):
     table_abc = Table("abc")

@@ -311,3 +311,8 @@ class SelectForUpdateTests(unittest.TestCase):
     def test_for_no_key_update(self):
         q = PostgreSQLQuery.from_("abc").select("*").for_update(no_key=True)
         self.assertEqual('SELECT * FROM "abc" FOR NO KEY UPDATE', str(q))
+
+    def test_postgresql_omits_mysql_index_hints(self):
+        q = PostgreSQLQuery.from_("abc").select("foo").force_index("egg").use_index("bacon")
+
+        self.assertEqual(q.get_sql(), 'SELECT "foo" FROM "abc"')
