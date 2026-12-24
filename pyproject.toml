@@ -92,3 +92,7 @@ exclude_also = [
     "@overload",
     'if __name == "__main__":',
 ]
+
+[tool.typos.default.extend-words]
+wheres = "wheres"
+VERTICA = "VERTICA"
