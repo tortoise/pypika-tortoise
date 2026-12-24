@@ -502,7 +502,7 @@ class RankTests(unittest.TestCase):
             str(query),
         )
 
-    def test_sum_rows_unbounded_preceeding(self):
+    def test_sum_rows_unbounded_preceding(self):
         expr = (
             an.Sum(self.table_abc.fizz)
             .over(self.table_abc.foo)
@@ -523,7 +523,7 @@ class RankTests(unittest.TestCase):
             str(q),
         )
 
-    def test_max_rows_x_preceeding(self):
+    def test_max_rows_x_preceding(self):
         expr = (
             an.Max(self.table_abc.fizz)
             .over(self.table_abc.foo)
@@ -565,7 +565,7 @@ class RankTests(unittest.TestCase):
             str(q),
         )
 
-    def test_varpop_range_unbounded_preceeding(self):
+    def test_varpop_range_unbounded_preceding(self):
         expr = (
             an.VarPop(self.table_abc.fizz)
             .over(self.table_abc.foo)
@@ -586,7 +586,7 @@ class RankTests(unittest.TestCase):
             str(q),
         )
 
-    def test_max_range_x_preceeding(self):
+    def test_max_range_x_preceding(self):
         expr = (
             an.Max(self.table_abc.fizz)
             .over(self.table_abc.foo)
@@ -628,7 +628,7 @@ class RankTests(unittest.TestCase):
             str(q),
         )
 
-    def test_variance_rows_between_unbounded_preceeding_unbounded_following(self):
+    def test_variance_rows_between_unbounded_preceding_unbounded_following(self):
         expr = (
             an.Variance(self.table_abc.fizz)
             .over(self.table_abc.foo)
@@ -649,7 +649,7 @@ class RankTests(unittest.TestCase):
             str(q),
         )
 
-    def test_first_value_range_between_x_preceeding_unbounded_following(self):
+    def test_first_value_range_between_x_preceding_unbounded_following(self):
         expr = (
             an.FirstValue(self.table_abc.fizz)
             .over(self.table_abc.foo)
@@ -670,7 +670,7 @@ class RankTests(unittest.TestCase):
             str(q),
         )
 
-    def test_varpop_rows_between_unbounded_preceeding_x_following(self):
+    def test_varpop_rows_between_unbounded_preceding_x_following(self):
         expr = (
             an.VarPop(self.table_abc.fizz)
             .over(self.table_abc.foo)
@@ -691,7 +691,7 @@ class RankTests(unittest.TestCase):
             str(q),
         )
 
-    def test_count_range_between_unbounded_preceeding_current_row(self):
+    def test_count_range_between_unbounded_preceding_current_row(self):
         expr = (
             an.Count(self.table_abc.fizz)
             .over(self.table_abc.foo)

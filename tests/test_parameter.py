@@ -215,13 +215,13 @@ class ParameterizerTests(unittest.TestCase):
         )
         self.assertEqual(["foobar", 1, 2], values)
 
-    def test_limit_and_offest(self):
+    def test_limit_and_offset(self):
         q = Query.from_(self.table_abc).select("*").limit(10).offset(5)
         sql, values = q.get_parameterized_sql()
         self.assertEqual('SELECT * FROM "abc" LIMIT ? OFFSET ?', sql)
         self.assertEqual([10, 5], values)
 
-    def test_limit_and_offest_in_mssql(self):
+    def test_limit_and_offset_in_mssql(self):
         q = MSSQLQuery.from_(self.table_abc).select("*").limit(10).offset(5)
         sql, values = q.get_parameterized_sql()
         self.assertEqual(
