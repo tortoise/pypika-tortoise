@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import json
 from datetime import time
 from typing import TYPE_CHECKING, Any, cast
 
 from ..context import DEFAULT_SQL_CONTEXT, SqlContext
 from ..enums import Dialects
 from ..queries import Query, QueryBuilder, Table
-from ..terms import ValueWrapper
+from ..terms import JSON_DUMPS, ValueWrapper
 from ..utils import builder, format_alias_sql, format_quotes
 
 if TYPE_CHECKING:
@@ -46,7 +45,7 @@ class MySQLValueWrapper(ValueWrapper):
             value = value.replace(tzinfo=None)
             return format_quotes(value.isoformat(), quote_char)
         elif isinstance(value, dict | list):
-            value = format_quotes(json.dumps(value), quote_char)
+            value = format_quotes(JSON_DUMPS(value), quote_char)
             return value.replace("\\", "\\\\")
         return super().get_value_sql(ctx)
 
