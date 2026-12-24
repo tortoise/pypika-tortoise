@@ -30,12 +30,13 @@ def test_added_by_poetry_v2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     lib = Path(__file__).resolve().parent.parent
     env = {**os.environ, "PYTHONUTF8": "1"}
     run_shell = functools.partial(_run_shell, env=env)
+    workdir_cm: contextlib.AbstractContextManager[str]
     if platform.system() == "Windows" and lib.drive != tmp_path.drive:
         cache_dir = lib / ".pytest_cache"
         cache_dir.mkdir(exist_ok=True)
         workdir_cm = tempfile.TemporaryDirectory(dir=cache_dir)
     else:
-        workdir_cm = contextlib.nullcontext(tmp_path)
+        workdir_cm = contextlib.nullcontext(tmp_path.as_posix())
     with workdir_cm as work_dir, monkeypatch.context() as m:
         m.chdir(work_dir)
         print("--> cd", work_dir)
