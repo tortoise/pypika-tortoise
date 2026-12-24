@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import inspect
 import json
 import re
@@ -14,6 +15,21 @@ from .context import DEFAULT_SQL_CONTEXT, SqlContext
 from .enums import Arithmetic, Boolean, DatePart, Dialects, Equality, JSONOperators, Matching
 from .exceptions import CaseException, FunctionException
 from .utils import builder, format_alias_sql, format_quotes, ignore_copy, resolve_is_aggregate
+
+# Doing this we can replace json dumps/loads with different implementations
+JsonDumpsFunc = Callable[[Any], str]
+JSON_DUMPS: JsonDumpsFunc = functools.partial(json.dumps, separators=(",", ":"), ensure_ascii=False)
+
+try:
+    # Use orjson as an optional accelerator
+    import orjson
+
+    def _orjson_dumps(obj: Any) -> str:
+        return orjson.dumps(obj).decode()
+
+    JSON_DUMPS = _orjson_dumps
+except ImportError:  # pragma: nocoverage
+    pass
 
 if TYPE_CHECKING:
     from .enums import Comparator, Order

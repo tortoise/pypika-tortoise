@@ -9,7 +9,7 @@ up:
 	@uv lock --upgrade
 
 deps:
-	uv sync --reinstall-package $(package) --frozen --all-groups --all-extras
+	uv sync --reinstall-package $(package) --frozen --all-groups --all-extras $(options)
 
 codeqc:
 	uv run --frozen mypy
@@ -24,6 +24,10 @@ _check:
 
 test: deps _test
 _test:
+	$(py_warn) uv run --frozen pytest $(pytest_opts)
+
+test_without_orjson:
+	$(MAKE) deps options="--no-group accel"
 	$(py_warn) uv run --frozen pytest $(pytest_opts)
 
 ci: build _check _test

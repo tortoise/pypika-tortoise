@@ -49,6 +49,9 @@ test=[
     "pytest-cov",
     "pytest-xdist",
 ]
+accel = [
+    "orjson>=3.13.0",
+]
 
 [build-system]
 requires = ["pdm-backend"]
