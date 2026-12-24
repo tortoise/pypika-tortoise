@@ -1,5 +1,4 @@
 import pytest
-
 from pypika_tortoise.utils import validate
 
 

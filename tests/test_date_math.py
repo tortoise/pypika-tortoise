@@ -1,7 +1,6 @@
 import unittest
 
 import pytest
-
 from pypika_tortoise import Field as F
 from pypika_tortoise import Interval
 from pypika_tortoise.context import DEFAULT_SQL_CONTEXT
