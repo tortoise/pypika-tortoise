@@ -36,12 +36,6 @@ documentation = "https://github.com/tortoise/pypika-tortoise"
 [tool.pdm]
 version = {source="file", path="pypika_tortoise/__init__.py"}
 
-# Required by Poetry v1 to resolve this repo via `poetry add git+https://...`
-# Poetry v2+ doesn't need it. Build/version come from pdm-backend and [tool.pdm]
-[tool.poetry]
-packages = [{include="pypika_tortoise"}]
-version = "0.0.0"
-
 [dependency-groups]
 dev = [
     "ruff",
@@ -68,9 +62,11 @@ include = ["CHANGELOG.md", "LICENSE", "README.md"]
 pretty = true
 python_version = "3.10"
 warn_unused_ignores = true
+files = ["pypika_tortoise", "tests", "conftest.py"]
 
 [tool.ruff]
 line-length = 100
+src = ["pypika_tortoise", "tests", "conftest.py"]
 
 [tool.ruff.lint]
 extend-select = [
@@ -85,7 +81,8 @@ ignore = ["UP031", "UP032"] # https://docs.astral.sh/ruff/rules/printf-string-fo
 'pypika_tortoise/__init__.py' = ['F401']
 
 [tool.bandit]
-exclude_dirs = ["tests", "conftest.py"]
+targets = ["pypika_tortoise"]
+exclude_dirs = ["tests", "conftest.py", ".venv", ".venv.*", ".*_cache"]
 
 [tool.coverage.report]
 show_missing = true

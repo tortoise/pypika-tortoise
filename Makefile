@@ -1,23 +1,25 @@
 src_dir = pypika_tortoise
-checkfiles = $(src_dir) tests/ conftest.py
+package = pypika-tortoise
 py_warn = PYTHONDEVMODE=1
 pytest_opts = -n auto --cov=$(src_dir) --cov-append --cov-branch --tb=native -q
+
+# Targets prefixed with `_` run without `deps`, so they support offline use.
 
 up:
 	@uv lock --upgrade
 
 deps:
-	uv sync --reinstall-package pypika-tortoise --frozen --all-groups --all-extras
+	uv sync --reinstall-package $(package) --frozen --all-groups --all-extras
 
 codeqc:
-	uv run --frozen mypy $(checkfiles)
-	uv run --frozen bandit -c pyproject.toml -r $(checkfiles)
+	uv run --frozen mypy
+	uv run --frozen bandit -c pyproject.toml -r $(src_dir)
 	uv run --frozen twine check dist/*
 
 check: build _check
 _check:
-	uv run --frozen ruff format --check $(checkfiles) || (echo "Please run 'make style' to auto-fix style issues" && false)
-	uv run --frozen ruff check $(checkfiles)
+	uv run --frozen ruff format --check || (echo "Please run 'make style' to auto-fix style issues" && false)
+	uv run --frozen ruff check
 	$(MAKE) codeqc
 
 test: deps _test
@@ -28,11 +30,17 @@ ci: build _check _test
 
 style: deps _style
 _style:
-	uv run --frozen ruff format $(checkfiles)
-	uv run --frozen ruff check --fix $(checkfiles)
+	uv run --frozen ruff format
+	uv run --frozen ruff check --fix
 
-lint: build _style codeqc
+lint: build _lint
+_lint: _style codeqc
 
 build: deps
-	rm -fR dist/
-	uv build
+	uv build --clear
+
+_build:
+	uv build --clear --offline
+
+test_poetry_add:
+	TORTOISE_TEST_POETRY_ADD=1 $(py_warn) uv run --frozen pytest $(pytest_opts) tests/test_poetry_add.py

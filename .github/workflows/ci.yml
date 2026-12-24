@@ -21,3 +21,7 @@ jobs:
             uv.lock
       - name: Run CI
         run: uv run --locked make ci
+      - name: Test poetry add
+        if: matrix.python-version == '3.10'
+        run: |
+          uv run --locked make test_poetry_add
