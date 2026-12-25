@@ -2,7 +2,7 @@
 name = "pypika-tortoise"
 dynamic = ["version"]
 description = "Forked from pypika and streamline just for tortoise-orm"
-authors = [{name="long2ice", email="long2ice@gmail.com"}]
+authors = [{ name = "long2ice", email = "long2ice@gmail.com" }]
 license = "Apache-2.0"
 readme = "README.md"
 keywords = ["postgresql", "Tortoise-ORM", "mysql", "sqlite", "sql"]
@@ -34,7 +34,7 @@ repository = "https://github.com/tortoise/pypika-tortoise.git"
 documentation = "https://github.com/tortoise/pypika-tortoise"
 
 [tool.pdm]
-version = {source="file", path="pypika_tortoise/__init__.py"}
+version = { source = "file", path = "pypika_tortoise/__init__.py" }
 
 [dependency-groups]
 dev = [
@@ -44,7 +44,7 @@ dev = [
     "twine",
     "typing-extensions; python_version < '3.11'",
 ]
-test=[
+test = [
     "pytest",
     "pytest-cov",
     "pytest-xdist",
@@ -60,6 +60,13 @@ build-backend = "pdm.backend"
 [tool.pdm.build]
 excludes = ["./**/.git", "./**/.*_cache"]
 include = ["CHANGELOG.md", "LICENSE", "README.md"]
+
+# Common dev entrypoints (subset of Makefile targets) for environments
+# without `make`, e.g. Windows.
+[tool.pdm.scripts]
+deps = "uv sync --frozen --all-groups {args}"
+lint = { composite = ["deps", "ruff format {args}", "ruff check --fix {args}", "mypy {args}"] }
+test = { composite = ["deps", "pytest -n auto --cov=pypika_tortoise {args}"] }
 
 [tool.mypy]
 pretty = true
