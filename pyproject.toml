@@ -76,7 +76,7 @@ files = ["pypika_tortoise", "tests", "conftest.py"]
 
 [tool.ruff]
 line-length = 100
-src = ["pypika_tortoise", "tests", "conftest.py"]
+include = ["pypika_tortoise", "tests", "conftest.py"]
 
 [tool.ruff.lint]
 extend-select = [
