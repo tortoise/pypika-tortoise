@@ -36,6 +36,8 @@ repos:
     hooks:
       - id: typos
 
+  # To run all hooks (default hooks + the manual `check` group):
+  #   uvx prek run --all-files --group @ungrouped --group check
   - repo: local
     hooks:
       - id: mypy
