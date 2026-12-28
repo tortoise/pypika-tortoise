@@ -14,7 +14,14 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, TypeVar, cast, overload
 from .context import DEFAULT_SQL_CONTEXT, SqlContext
 from .enums import Arithmetic, Boolean, DatePart, Dialects, Equality, JSONOperators, Matching
 from .exceptions import CaseException, FunctionException
-from .utils import builder, format_alias_sql, format_quotes, ignore_copy, resolve_is_aggregate
+from .utils import (
+    builder,
+    format_alias_sql,
+    format_quotes,
+    format_secondary_quotes,
+    ignore_copy,
+    resolve_is_aggregate,
+)
 
 # Doing this we can replace json dumps/loads with different implementations
 JsonDumpsFunc = Callable[[Any], str]
@@ -446,29 +453,27 @@ class ValueWrapper(Term):
 
     @classmethod
     def get_formatted_value(cls, value: Any, ctx: SqlContext) -> str:
-        quote_char = ctx.secondary_quote_char or ""
-
-        # FIXME escape values
-        if isinstance(value, Term):
-            return value.get_sql(ctx)
-        if isinstance(value, Enum):
-            if isinstance(value, DatePart):
-                return value.value
-            return cls.get_formatted_value(value.value, ctx)
-        if isinstance(value, date | time):
-            return cls.get_formatted_value(value.isoformat(), ctx)
-        if isinstance(value, str):
-            value = value.replace(quote_char, quote_char * 2)
-            return format_quotes(value, quote_char)
-        if isinstance(value, bool):
-            return str(value).lower()
-        if isinstance(value, uuid.UUID):
-            return cls.get_formatted_value(str(value), ctx)
-        if isinstance(value, dict | list):
-            return format_quotes(json.dumps(value), quote_char)
         if value is None:
             return "null"
-        return str(value)
+        # FIXME escape values
+        match value:
+            case Term():
+                return value.get_sql(ctx)
+            case Enum():
+                v = value.value
+                return v if isinstance(value, DatePart) else cls.get_formatted_value(v, ctx)
+            case str():
+                return format_secondary_quotes(value, ctx)
+            case bool():
+                return str(value).lower()
+            case date() | time():
+                return cls.get_formatted_value(value.isoformat(), ctx)
+            case uuid.UUID():
+                return cls.get_formatted_value(str(value), ctx)
+            case dict() | list():
+                return format_quotes(JSON_DUMPS(value), ctx.secondary_quote_char)
+            case _:
+                return str(value)
 
     def get_sql(
         self,

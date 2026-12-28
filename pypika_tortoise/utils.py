@@ -4,6 +4,8 @@ from collections.abc import Callable
 from functools import wraps
 from typing import TYPE_CHECKING, Any, Concatenate, ParamSpec, TypeVar, overload
 
+from .enums import Dialects
+
 if TYPE_CHECKING:
     from .context import SqlContext
 
@@ -35,7 +37,7 @@ def builder(
     """
     import copy
 
-    @wraps(func)  # ty:ignore[invalid-argument-type]
+    @wraps(func)
     def _copy(self: T_Self, *args: P.args, **kwargs: P.kwargs) -> T_Retval | T_Self:
         self_copy = copy.copy(self) if getattr(self, "immutable", True) else self
         result = func(self_copy, *args, **kwargs)
@@ -94,6 +96,29 @@ def resolve_is_aggregate(values: list[bool | None]) -> bool | None:
 
 def format_quotes(value: Any, quote_char: str | None) -> str:
     return "{quote}{value}{quote}".format(value=value, quote=quote_char or "")
+
+
+def escape_backslashes(value: str, dialect: Dialects | None) -> str:
+    """
+    Doubles backslashes in a string value for dialects that treat a backslash as
+    an escape character in string literals (MySQL). There a trailing
+    backslash would otherwise escape the closing quote of the literal, producing
+    invalid SQL. Dialects that treat backslashes literally (PostgreSQL, SQLite,
+    MSSQL, ...) are left untouched.
+
+    Server-side modes such as MySQL's NO_BACKSLASH_ESCAPES cannot be detected
+    client-side; escaping follows the dialects' default mode.
+    """
+    if dialect == Dialects.MYSQL:
+        return value.replace("\\", "\\\\")
+    return value
+
+
+def format_secondary_quotes(value: str, ctx: SqlContext) -> str:
+    quote_char = ctx.secondary_quote_char or ""
+    value = value.replace(quote_char, quote_char * 2)
+    value = escape_backslashes(value, ctx.dialect)
+    return format_quotes(value, quote_char)
 
 
 def format_alias_sql(
